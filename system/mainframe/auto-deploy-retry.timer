@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily retry of safety-gated auto-deploys
+
+[Timer]
+OnCalendar=*-*-* 13:30:00 Europe/Stockholm
+Persistent=true
+
+[Install]
+WantedBy=timers.target
