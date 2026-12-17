@@ -2,6 +2,10 @@
 # Cap CPU usage for targeted processes using cpulimit.
 # Runs as a cron job every minute. Idempotent — skips already-managed PIDs.
 
+# macOS: off since 6 Dec 2026. testboi and bouncerboi cap cores and memory per run, and
+# cpulimit (SIGSTOP/SIGCONT on every go/node/claude match) fought that queue.
+[[ "$(uname -s)" == Darwin ]] && exit 0
+
 acquire_lock() {
   local name="$1" owner_pid="" candidate create_status
   umask 077

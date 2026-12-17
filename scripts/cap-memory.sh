@@ -3,6 +3,17 @@
 # gopls: editor auto-restarts it.
 # claude: only kills child/worker processes, not the main CLI session.
 
+# macOS: only gopls (exact process name) since 6 Dec 2026. The substring match on
+# go/node/claude could kill test binaries, golangci-lint or browser tabs.
+if [[ "$(uname -s)" == Darwin ]]; then
+  ps -axo pid=,rss=,comm= | while read -r pid rss comm; do
+    [[ "${comm##*/}" == gopls && "$rss" -gt 4000000 ]] || continue
+    logger -t cap-memory "Killing gopls (PID $pid) using $((rss / 1024))MB"
+    kill "$pid"
+  done
+  exit 0
+fi
+
 acquire_lock() {
   local name="$1" owner_pid="" candidate create_status
   umask 077
