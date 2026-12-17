@@ -1,0 +1,9 @@
+[Unit]
+Description=Monthly auto-deploy report on the 1st
+
+[Timer]
+OnCalendar=*-*-01 09:00:00 Europe/Stockholm
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,13 @@
+[Unit]
+Description=Retry apps the last auto-deploy skipped for a safety gate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/auto-deploy --retry
+Nice=10
+CPUQuota=100%
+MemoryMax=512M
+TimeoutStartSec=4h
