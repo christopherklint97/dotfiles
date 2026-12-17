@@ -61,9 +61,6 @@ export NVM_DIR="$HOME/.nvm"
 [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
 [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
 
-# rbenv
-command -v rbenv &>/dev/null && eval "$(rbenv init - zsh)"
-
 # rust
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 
@@ -82,12 +79,6 @@ export PATH="$BUN_INSTALL/bin:$PATH"
 
 [ -f ~/.env.local ] && source ~/.env.local
 
-# Go (system install)
-export PATH="/usr/local/go/bin:$PATH"
-
-#THIS MUST BE AT THE END OF THE FILE FOR SDKMAN TO WORK!!!
-export SDKMAN_DIR="$HOME/.sdkman"
-[[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ]] && source "$HOME/.sdkman/bin/sdkman-init.sh"
 export PATH="$HOME/tizen-studio/tools/ide/bin:$HOME/tizen-studio/tools:$PATH"
 
 # opencode
@@ -96,8 +87,14 @@ export PATH="$HOME/.opencode/bin:$PATH"
 # bun completions
 [ -s "/home/christopherklint/.bun/_bun" ] && source "/home/christopherklint/.bun/_bun"
 
+# mise: activate last so project tool versions (mise.toml, .nvmrc, .ruby-version) win over brew installs.
+# On macOS mise replaces nvm, rbenv and sdkman; the guarded nvm/bun lines above still serve Linux hosts.
+command -v mise &>/dev/null && eval "$(mise activate zsh)"
 # mise completions
 eval "$(mise completion zsh)"
 
 # kilo
 export PATH=/home/christopherklint/.kilo/bin:$PATH
+export PATH="$HOME/coding/bin:$PATH"
+export PATH="$HOME/coding/bin:$PATH"
+alias tailscale=/Applications/Tailscale.app/Contents/MacOS/Tailscale
