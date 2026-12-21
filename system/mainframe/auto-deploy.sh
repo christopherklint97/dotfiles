@@ -45,6 +45,7 @@ APPS=(
 	"stationharbor|stationharbor|$HOME/stationharbor|stationharbor|stationharbor|^rollback-deploy-|http://127.0.0.1:3004/api/health|900"
 	"stal|stal|$HOME/services/stal|stal|stal|^rollback-deploy-|http://127.0.0.1:3290/api/health|900"
 	"springbud|springbud|$HOME/services/springbud|springbud|springbud|^rollback-deploy-|http://127.0.0.1:3310/healthz|900"
+	"fjader|fjader|$HOME/services/fjader|fjader|fjader|^rollback-deploy-|http://127.0.0.1:3320/healthz|900"
 	"familjen-ab|familjen-ab|$HOME/services/familjen-ab|familjen-ab|familjen-ab|^rollback-deploy-|http://127.0.0.1:3220/api/health|900"
 	"whitenoise-caster|whitenoise-caster|$HOME/services/whitenoise-caster|whitenoise-caster-app-1|whitenoise-caster|^rollback-deploy-|http://127.0.0.1:8080/|900"
 	"streamvault|streamvault|$HOME/services/streamvault-production|streamvault-server|streamvault-server|^rollback-[0-9]{8}-[0-9]{6}$|http://127.0.0.1:3002/api/health|1500"
@@ -260,6 +261,13 @@ smoke() { # id container since-epoch
 		http_check "/ redirects" "$b/" '^30[1-8]$'
 		http_check "/sw.js" "$b/sw.js" '^200$'
 		asset_checks "$c" "$b" /login
+		;;
+	fjader)
+		# Static PWA; deploy.sh already ran scripts/check-deploy.ts (headers, precache, 404s).
+		local b=http://127.0.0.1:3320
+		http_check "/healthz" "$b/healthz" '^200$' '"ok": *true'
+		http_check "/ (app shell)" "$b/" '^200$' '<title>Fj'
+		http_check "unknown asset 404" "$b/assets/auto-deploy-missing-$RANDOM.js" '^404$'
 		;;
 	springbud)
 		local b=http://127.0.0.1:3310
