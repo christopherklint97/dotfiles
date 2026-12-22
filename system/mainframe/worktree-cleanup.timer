@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly removal of finished git worktrees
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 Europe/Stockholm
+Persistent=true
+
+[Install]
+WantedBy=timers.target
