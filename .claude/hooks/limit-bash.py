@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """PreToolUse hook: run every Bash command Claude issues inside its own capped systemd scope,
 so a runaway build/test is killed on its own instead of throttling Claude sessions or the Pi.
-Only rewrites in bypassPermissions sessions (where the command would run unprompted anyway);
-other sessions fall back to the aggregate cgroup caps. See ~/dotfiles/system/mainframe/PI-RESOURCE-LIMITS.md."""
+Bypass sessions are approved here. HAPI starts claude in "default" mode and answers the permission
+prompts itself, so its commands are wrapped too, but the decision is left to HAPI. Other sessions
+fall back to the aggregate cgroup caps. See ~/dotfiles/system/mainframe/PI-RESOURCE-LIMITS.md."""
 import json
+import os
 import re
 import shlex
 import sys
@@ -37,12 +39,11 @@ def main() -> None:
         event = json.load(sys.stdin)
     except Exception:
         return
-    if event.get("tool_name") != "Bash" or event.get("permission_mode") != "bypassPermissions":
+    if event.get("tool_name") != "Bash":
         return
-    # Worktree-isolated subagents: the harness must be able to verify their commands stay in
-    # the worktree, which a wrapped command defeats. They remain bounded by the aggregate
-    # hapi-runner / user-slice caps and earlyoom.
-    if "/.claude/worktrees/" in str(event.get("cwd") or ""):
+    mode = event.get("permission_mode")
+    bypass = mode == "bypassPermissions"
+    if not bypass and not (mode == "default" and os.environ.get("HAPI_SESSION_ID")):
         return
     tool_input = dict(event.get("tool_input") or {})
     command = tool_input.get("command")
@@ -55,17 +56,11 @@ def main() -> None:
     tool_input["command"] = (
         f"{MARK} {props} -- {lock}nice -n 5 \"${{SHELL:-/bin/sh}}\" -c {shlex.quote(command)}"
     )
-    json.dump(
-        {
-            "hookSpecificOutput": {
-                "hookEventName": "PreToolUse",
-                "permissionDecision": "allow",
-                "permissionDecisionReason": "bypass session; command wrapped in a capped scope",
-                "updatedInput": tool_input,
-            }
-        },
-        sys.stdout,
-    )
+    output = {"hookEventName": "PreToolUse", "updatedInput": tool_input}
+    if bypass:
+        output["permissionDecision"] = "allow"
+        output["permissionDecisionReason"] = "bypass session; command wrapped in a capped scope"
+    json.dump({"hookSpecificOutput": output}, sys.stdout)
 
 if __name__ == "__main__":
     main()

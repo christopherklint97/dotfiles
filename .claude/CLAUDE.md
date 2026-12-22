@@ -30,7 +30,7 @@
 
 ## Host Resources (mainframe Pi, 8 GB / 4 cores)
 
-- Hard cgroup caps apply to everything you run (see `~/dotfiles/system/mainframe/PI-RESOURCE-LIMITS.md`): each Bash command is wrapped in its own scope (2.4 GB, 1.5 CPU; not in agent worktrees); all sessions share 2.8 GB / 2 CPU. Work within them instead of trying to bypass them (no `sudo systemd-run`, no raising limits) unless the user explicitly asks.
+- Hard cgroup caps apply to everything you run (see `~/dotfiles/system/mainframe/PI-RESOURCE-LIMITS.md`): each Bash command is wrapped in its own scope (2.4 GB, 1.5 CPU); all sessions share 2.8 GB / 2 CPU. Work within them instead of trying to bypass them (no `sudo systemd-run`, no raising limits) unless the user explicitly asks.
 - Heavy dev commands (tsc, `bun test`, `bun run build|ci|typecheck|test`, vite/next build, playwright, docker build) are queued automatically on the host-wide `/tmp/pi-heavy.lock` by the Bash hook, so they never run side by side; don't add that lock yourself (nesting it deadlocks).
 - Run at most 2 parallel subagents that build or test, never two production builds at once, and prefer `bun test`/typecheck over full builds while iterating.
 - Every `docker run` you start for builds/tests must be capped: `--cgroup-parent=claude-heavy.slice --memory=<=1800m --cpus=<=1.5`. Docker builds use the default capped buildx builder `claude-limited`.
