@@ -46,6 +46,7 @@ APPS=(
 	"stal|stal|$HOME/services/stal|stal|stal|^rollback-deploy-|http://127.0.0.1:3290/api/health|900"
 	"springbud|springbud|$HOME/services/springbud|springbud|springbud|^rollback-deploy-|http://127.0.0.1:3310/healthz|900"
 	"fjader|fjader|$HOME/services/fjader|fjader|fjader|^rollback-deploy-|http://127.0.0.1:3320/healthz|900"
+	"tala|tala|$HOME/tala|tala|tala|^rollback-deploy-|http://127.0.0.1:3330/api/health|900"
 	"familjen-ab|familjen-ab|$HOME/services/familjen-ab|familjen-ab|familjen-ab|^rollback-deploy-|http://127.0.0.1:3220/api/health|900"
 	"whitenoise-caster|whitenoise-caster|$HOME/services/whitenoise-caster|whitenoise-caster-app-1|whitenoise-caster|^rollback-deploy-|http://127.0.0.1:8080/|900"
 	"streamvault|streamvault|$HOME/services/streamvault-production|streamvault-server|streamvault-server|^rollback-[0-9]{8}-[0-9]{6}$|http://127.0.0.1:3002/api/health|1500"
@@ -262,6 +263,13 @@ smoke() { # id container since-epoch
 		http_check "/sw.js" "$b/sw.js" '^200$'
 		asset_checks "$c" "$b" /login
 		;;
+	tala)
+		# It only answers requests that came through Tailscale.
+		local b=http://127.0.0.1:3330 CURL_CFG='header = "Tailscale-User-Login: auto-deploy"'
+		http_check "/api/health" "$b/api/health" '^200$' '"ok": *true'
+		http_check "/ (app shell)" "$b/" '^200$' '<title>Tala'
+		http_check "/sw.js" "$b/sw.js" '^200$'
+		;;
 	fjader)
 		# Static PWA; deploy.sh already ran scripts/check-deploy.ts (headers, precache, 404s).
 		local b=http://127.0.0.1:3320
@@ -451,7 +459,7 @@ Auto-deploy skips \`${to:0:7}\` from now on; the next commit on main is tried on
 Run log on the Pi: \`$LOG\`.
 EOF
 	)
-	case "$id" in familjen-ab | stal | springbud | recipes | betplan | vinted-assistant)
+	case "$id" in familjen-ab | stal | springbud | tala | recipes | betplan | vinted-assistant)
 		body+=$'\n\nMigrations are not reversed by a rollback. If the deploy snapshotted the DB (deploy output above), restore it per the README if the schema changed.' ;;
 	esac
 	if gh issue create -R "$OWNER/$repo" --title "Auto-deploy rolled back" --body-file - <<<"$body" >"$STATE/.issue" 2>&1; then
