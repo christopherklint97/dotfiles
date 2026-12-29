@@ -1,0 +1,12 @@
+[Unit]
+Description=Commands run by Claude sessions and agents
+
+# All agent commands together. Smaller than user-1000.slice minus hapi-runner.service, so SSH logins and
+# HAPI always have memory and CPU left, whatever the agents do.
+[Slice]
+MemoryMax=2400M
+MemorySwapMax=256M
+CPUQuota=150%
+CPUWeight=20
+IOWeight=20
+TasksMax=2048

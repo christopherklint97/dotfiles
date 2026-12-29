@@ -20,19 +20,22 @@ LIMITS = [
     "CPUWeight=30",
     "TasksMax=1024",
 ]
-MARK = "systemd-run --user --scope --quiet --collect"
+# agents.slice caps all commands together, below what SSH and HAPI need (see the .md).
+MARK = "systemd-run --user --scope --quiet --collect --slice=agents.slice"
 
 # Memory-hungry dev commands queue on one host-wide lock instead of running side by side
 # (parallel tsc/test/build runs from several agents pushed the Pi into swap and OOM-kills).
 HEAVY = re.compile(
-    r"(?:^|[;&|(\n])\s*(?:\w+=\S*\s+)*"  # command position, optional VAR=value prefixes
+    r"(?:^|[;&|(\n]|\b(?:do|then|else)\s)\s*(?:\w+=\S*\s+)*"  # command position, optional VAR=value prefixes
     r"(?:(?:time|nice(?:\s+-n\s*-?\d+)?|npx|bunx|bun\s+x|pnpm\s+exec"
     r"|flock(?:\s+-\S+(?:\s+\d+)?)*\s+\S+)\s+(?:--bun\s+)?)*"
-    r"(?:tsc|vitest|playwright|next\s+build|cargo\s+(?:build|test)|vite\s+build"
+    r"(?:\S*/)?(?:tsc|vitest|playwright|next\s+build|cargo\s+(?:build|test)|vite\s+build"
     r"|docker\s+(?:buildx\s+)?build|bun\s+test"
     r"|(?:bun|npm|pnpm|yarn)\s+(?:run\s+)?(?:build|ci|typecheck|test|check))(?:\s|$|[;&|)])"
 )
-HEAVY_LOCK = "flock -w 1800 /tmp/pi-heavy.lock"
+# -o: servers started by the command must not keep the lock. The time limit ends a command that is stuck
+# for lack of memory instead of letting it grind for hours.
+HEAVY_LOCK = "flock -o -w 1800 /tmp/pi-heavy.lock timeout -k 15 1500"
 
 def main() -> None:
     try:
